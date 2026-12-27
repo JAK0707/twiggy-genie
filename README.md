@@ -127,7 +127,7 @@ npm test
 TEST_DATABASE_URL=postgres://... npm test -- --no-file-parallelism   # the same tests on real Postgres
 ```
 
-102 tests cover the guardrails, all eight injected descriptions, user isolation, five simultaneous `place_order` calls with one id, stale and expired confirmations, `null` tool arguments, the order lifecycle, a scripted "bad" LLM that tries to order without asking, and a model that hangs, stalls, keeps failing or is rate limited.
+107 tests cover the guardrails, all eight injected descriptions, user isolation, five simultaneous `place_order` calls with one id, stale and expired confirmations, `null` tool arguments, the order lifecycle, a scripted "bad" LLM that tries to order without asking, and a model that hangs, stalls, keeps failing or is rate limited.
 
 ## Deploy
 
@@ -142,14 +142,14 @@ An item is marked done only when the code and the tests support it. "The eval" m
 | Item | Status | Evidence |
 |---|---|---|
 | **M1** Auth and profile | Partial | Sign-up, login, logout, diet, allergens, default budget and keeping users apart are tested (`tests/genie.test.ts`, `tests/mcp.test.ts`). An address can be saved with the profile and is used for delivery, but no test sets one. |
-| **M2** Commerce API | Done | Price, rating, delivery-time and spice filters, menus, carts, closed restaurants and the order lifecycle with the simulator are tested in `tests/mcp.test.ts`. Cuisine and vegetarian requests run through the eval's sample intents. |
+| **M2** Commerce API | Done | Price, rating, delivery-time and spice filters, menus, carts, closed restaurants and the order lifecycle are tested in `tests/mcp.test.ts`; the simulator's timing, retries and restarts in `tests/simulator.test.ts`. Cuisine and vegetarian requests run through the eval's sample intents. |
 | **M3** MCP server | Done | Eight tools with typed input and output schemas, a token per user, and `place_order` only with a valid, unexpired confirmation id, all tested. Tested from MCP Inspector (CLI) and an MCP SDK client. Claude Desktop and Cursor were not tested. |
 | **M4** Genie agent | Done | Ordering in plain language through the same MCP tools, edits over several turns, one question when the request is vague, and a preview plus a yes before ordering. These are covered by `tests/genie.test.ts` and the eval's 15 conversations. The language-model path is tested with a scripted model; how well a real model does is not measured. |
 | **M5** Guardrails in code | Done | Allergens, diet, the second confirmation above ₹2,000, and instructions hidden in all eight injected restaurants are tested in `tests/mcp.test.ts` and `tests/domain.test.ts`. |
 | **M6** Evals | Done with the rules engine | 40 sample intents and 15 conversations, reporting task success, constraint violations, tool calls, latency and cost; the script writes the results into this README. The run with a language model is not measured. |
 | **G1** Streaming and tool trace | Done | Streamed text and the start and end of each tool call are tested as events. The trace in the chat window was not checked in a browser. |
 | **G2** Preference memory | Done | "My usual" repeats a past order: the eval's "order, then the usual" conversation. Past orders are also given to the language model. |
-| **G3** Live tracking in the chat | Partial | Each status change is pushed over `/api/events` and shown in the chat. Checked by hand over HTTP up to DELIVERED; no automated test, and not seen in a browser. |
+| **G3** Live tracking in the chat | Partial | Each status change is pushed to the user when it is due, also after a restart, tested in `tests/simulator.test.ts`. The `/api/events` stream that carries it to the chat was checked by hand over HTTP up to DELIVERED, with no automated test, and the chat display was not seen in a browser. |
 | Bonus: voice in and out | Not verified | Built with the browser's speech recognition and speech synthesis (Chrome and Edge). Not verified with a real microphone. |
 | Bonus: Hinglish | Done | Common patterns ("dairy nahi", "2 kar do", "lekin") in the rules engine, tested in `tests/domain.test.ts` and `tests/genie.test.ts`. |
 | Bonus: group orders by link | Done | Guests add to the host's cart under the host's diet and allergens and can't place the order; tested in `tests/genie.test.ts`. |
@@ -175,8 +175,4 @@ Main bugs fixed:
 
 - **"Make it two" took 22 seconds on the live site and ended with "I lost my connection partway".** After each preview the model was called once more only to describe it, and that call hit Groq's tokens-per-minute limit. Genie now describes the preview itself and ends the turn there. If the model fails after the cart changed, the turn still ends with the preview, and the dish is never added twice. A rate limit that asks to wait more than 3 seconds goes straight to the fallback.
 
-Other changes asked for: Groq with `openai/gpt-oss-120b` as the default model, and this documentation.
-
-**What I did myself**
-
-_To be filled in._
+Other changes asked for: Groq with `openai/gpt-oss-120b` as the default model; a simulator that sleeps until the next order is due, and a `/api/health` without a database query, so an idle free Postgres can suspend; and this documentation.
