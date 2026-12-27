@@ -24,10 +24,12 @@ For development, run `npm run dev` and `npm run dev:web` side by side.
 
 ## Test logins
 
-**Web app.** No account is seeded. Sign up once on the deployed app, then fill in:
+**Web app.** A shared demo account on the live site: vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget and one past order, so "my usual" has something to show.
 
-- Email: `<demo email>`
-- Password: `<demo password>` (at least 8 characters)
+- Email: `demo@example.com`
+- Password: `Sf4hMQX6m9YGs6oEFKUj6BJp`
+
+Everyone uses this account, so don't enter personal details there: no real name, address or phone number. To try your own profile, sign up instead.
 
 **MCP and evals.** Each call creates a fresh user with that profile and returns its MCP token, valid for 7 days:
 
