@@ -77,9 +77,11 @@ export function createApp(s: Services, opts: { mcpUrl: () => string; useLlm?: ()
   api.use((_req, res, next) => (res.set("cache-control", "no-store"), next()));
 
   const genie = new Genie(s, opts.mcpUrl, opts.useLlm, opts.llmFallback ?? true);
-  api.get("/health", async (_req, res) => {
+  // No database query here: the host polls this often, and a free database that suspends when idle must be able to.
+  api.get("/health", (_req, res) => void res.json({ ok: true, engine: (opts.useLlm ?? llmConfigured)() ? "llm" : "rules" }));
+  api.get("/health/db", async (_req, res) => {
     await s.db.query("SELECT 1");
-    res.json({ ok: true, engine: (opts.useLlm ?? llmConfigured)() ? "llm" : "rules" });
+    res.json({ ok: true, db: true });
   });
   api.get("/meta", (_req, res) => void res.json({ cities: Object.keys(CITIES), diets: DIETS, allergens: DATASET_ALLERGENS }));
 

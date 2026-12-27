@@ -186,7 +186,7 @@ Acting early is cheap, because acting only means filling a cart and showing a pr
 - **Totals have no fees or tax**, since the dataset has none.
 - **Restaurant names aren't searched as food.** "Biryani Express 31" sells desserts. A name counts only when it is complete; a near miss ("Spice House 7") comes back as `did_you_mean`.
 - **One restaurant per cart.** Changing restaurants needs `replace_cart`, which Genie asks about first.
-- **The simulator keeps due times in the database**, so it catches up after a restart or a sleeping free host. In demo time an order takes about two minutes.
+- **The simulator keeps due times in the database**, so it catches up after a restart or a sleeping free host. It checks once at startup, then keeps one timer for the earliest due time, moved when an order is placed, cancelled or advanced; a failed check is retried after 5 seconds. With no active order it makes no queries, and `/api/health` doesn't query the database either (`/api/health/db` does), so a free Postgres that suspends when idle can. Reads such as `track_order` still catch up overdue orders. In demo time an order takes about two minutes.
 - **Tokens** are random, stored only as SHA-256, and separated by kind: a browser session doesn't work on `/mcp`. Passwords use scrypt.
 - **LLM access is a small client** for OpenAI-compatible endpoints rather than a framework. The loop is about 40 lines, and the gate sits visibly in its path.
 

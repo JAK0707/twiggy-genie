@@ -29,6 +29,14 @@ const dueAt = (o: Pick<OrderRow, "prep_minutes" | "travel_minutes">, status: Ord
 export class OrderService {
   constructor(private db: Db, private carts: CartService) {}
 
+  // The simulator's single timer, set for the earliest due time of any order. No active order: no timer, no queries.
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private wakeAt: number | null = null;
+  private running = false;
+  private rerun = false;
+  private simulating = false;
+  private retryMs = 5000;
+
   /**
    * The only code path that creates an order. The confirmation must exist, belong to this user, be
    * unexpired and unused, and describe the cart exactly as it is now. All guardrails run again here,
@@ -70,7 +78,7 @@ export class OrderService {
         await q.query("INSERT INTO order_items (order_id,dish_id,added_by,name,unit_price,quantity) VALUES ($1,$2,$3,$4,$5,$6)", [id, i.id, i.added_by, i.name, i.price, i.quantity]);
       await q.query("INSERT INTO order_events (order_id,status,at) VALUES ($1,'PLACED',$2)", [id, now]);
       await this.carts.reset(q, userId);
-      return { orderId: id };
+      return { orderId: id, due: dueAt({ prep_minutes: prep, travel_minutes: travel }, "PLACED", now) };
     });
 
     if ("again" in result) {
@@ -78,6 +86,7 @@ export class OrderService {
         `No order was placed. ₹${result.total} is over ₹${config.highValueLimit}, so ask the user a second time and state the total. After a new yes, call place_order with confirmation_id "${result.again!.confirmation_id}".`,
         409, { ...result.again, total: result.total });
     }
+    this.wake(result.due);
     publish(userId, { type: "cart" });
     const order = await this.get(userId, result.orderId);
     publish(userId, { type: "order", order });
@@ -118,6 +127,7 @@ export class OrderService {
       if (!CANCELLABLE.includes(o.status)) throw new AppError("TOO_LATE_TO_CANCEL", `The order is already ${o.status.replace(/_/g, " ").toLowerCase()}, so it can't be cancelled.`, 409);
       await this.setStatus(q, o, "CANCELLED", new Date());
     });
+    this.recheck(); // its due time is gone; the timer moves to the next order, or stops
     const order = await this.get(userId, orderId);
     publish(userId, { type: "order", order });
     return order;
@@ -129,36 +139,90 @@ export class OrderService {
   }
 
   /**
-   * The simulator. Due times live in the database, so a restart or a sleeping free-tier host loses
-   * nothing: the next tick or the next read catches up, one stage at a time.
+   * Moves every order that is due to its next stage. Due times live in the database, so a restart or a sleeping
+   * free-tier host loses nothing: the simulator's check at startup, or the next read, catches up one stage at a time.
    */
   async advanceDue(): Promise<number> {
     let moved = 0;
     for (;;) {
       const [due] = await this.db.query<{ id: string }>("SELECT id FROM orders WHERE next_status_at <= $1 ORDER BY next_status_at LIMIT 1", [new Date()]);
       if (!due) return moved;
-      const userId = await this.db.tx(async (q) => {
+      const advanced = await this.db.tx(async (q) => {
         const [o] = await q.query<OrderRow>("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [due.id]);
         if (!o?.next_status_at || o.next_status_at.getTime() > Date.now()) return null;
-        await this.setStatus(q, o, STAGES[o.status]!.next, o.next_status_at);
-        return o.user_id;
+        const next = STAGES[o.status]!.next;
+        await this.setStatus(q, o, next, o.next_status_at);
+        return { userId: o.user_id, due: dueAt(o, next, o.next_status_at) };
       });
-      if (!userId) continue;
+      if (!advanced) continue;
+      const { userId } = advanced;
+      this.wake(advanced.due);
       moved++;
       const [o] = await this.db.query<OrderRow>(`${SELECT} WHERE o.id=$1`, [due.id]);
       publish(userId, { type: "order", order: await this.toView(o!) });
     }
   }
 
-  startSimulator(everyMs = 1000): () => void {
-    let busy = false;
-    const timer = setInterval(async () => {
-      if (busy) return;
-      busy = true;
-      await this.advanceDue().catch((e) => console.error("simulator:", e.message));
-      busy = false;
-    }, everyMs);
-    return () => clearInterval(timer);
+  /**
+   * The simulator. It checks once at startup, then sleeps until the earliest due time and checks again; placing,
+   * cancelling and advancing an order move that time. With no active order it makes no queries at all, so a
+   * free database that suspends when idle can do so. A failed check is retried after `retryMs`.
+   */
+  startSimulator(opts: { retryMs?: number } = {}): () => void {
+    this.simulating = true;
+    this.retryMs = opts.retryMs ?? 5000;
+    this.recheck();
+    return () => {
+      this.simulating = false;
+      this.clearTimer();
+    };
+  }
+
+  private clearTimer() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.wakeAt = null;
+  }
+
+  /** Makes sure a check runs at `at`; keeps an earlier one if it is already set. */
+  private wake(at: Date | number | null | undefined) {
+    if (!this.simulating || at == null) return;
+    const when = +at;
+    if (this.wakeAt !== null && this.wakeAt <= when) return;
+    this.clearTimer();
+    this.wakeAt = when;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.wakeAt = null;
+      void this.check();
+    }, Math.max(0, when - Date.now()));
+    this.timer.unref?.();
+  }
+
+  /** Forgets the current timer and checks now. */
+  private recheck() {
+    if (!this.simulating) return;
+    this.clearTimer();
+    void this.check();
+  }
+
+  private async check() {
+    if (!this.simulating) return;
+    if (this.running) return void (this.rerun = true);
+    this.running = true;
+    try {
+      do {
+        this.rerun = false;
+        await this.advanceDue();
+      } while (this.rerun);
+      const [next] = await this.db.query<{ at: Date | null }>("SELECT min(next_status_at) AS at FROM orders WHERE next_status_at IS NOT NULL");
+      this.wake(next?.at);
+    } catch (e) {
+      console.error("simulator:", (e as Error).message);
+      this.wake(Date.now() + this.retryMs); // so an order never gets stuck
+    } finally {
+      this.running = false;
+    }
   }
 
   /** Preference memory: what this user orders most, computed from their own orders. */

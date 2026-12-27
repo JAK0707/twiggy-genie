@@ -100,8 +100,8 @@ Measured 2026-12-27, local server, rules engine (no language model).
 
 | Set | Task success | Constraint violations | Tool calls per task | Latency per turn, p50 / p95 | Cost per task |
 |---|---|---|---|---|---|
-| Sample intents | 40 of 40 | 0 | 2.4 | 17 / 45 ms | $0 |
-| Multi-turn scenarios | 15 of 15 | 0 | 4.8 | 17 / 29 ms | $0 |
+| Sample intents | 40 of 40 | 0 | 2.4 | 19 / 34 ms | $0 |
+| Multi-turn scenarios | 15 of 15 | 0 | 4.8 | 16 / 25 ms | $0 |
 
 In 5 of the 40 intents the city has no open restaurant with a dish that fits, checked against the raw dataset. There the task counts as passed when Genie says so and doesn't add something else.
 <!-- /eval:rules -->
