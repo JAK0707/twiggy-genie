@@ -2,12 +2,13 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { config } from "../server/config.js";
+import { retryAfterMs } from "../server/genie/llm.js";
 import { chat, evalToken, mcp, startTestApp, type App } from "./helpers.js";
 
 /** A scripted stand-in for the LLM provider, so we can test what happens when the model misbehaves. */
 type Step =
   | { text?: string; calls?: [name: string, args: object][]; /** wait before answering */ delay?: number; /** pause after the first chunk */ stall?: number }
-  | { status: number }
+  | { status: number; headers?: Record<string, string>; body?: string }
   | { hang: true };
 let script: Step[] = [];
 let requests: any[] = [];
@@ -21,7 +22,7 @@ beforeAll(async () => {
     req.on("data", (c) => (body += c)).on("end", async () => {
       requests.push(JSON.parse(body));
       const step = script.shift() ?? { text: "ok" };
-      if ("status" in step) return void res.writeHead(step.status).end("{}");
+      if ("status" in step) return void res.writeHead(step.status, step.headers).end(step.body ?? "{}");
       if ("hang" in step) return; // never answers; the client has to give up
       const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
       await pause(step.delay);
@@ -59,12 +60,27 @@ const orders = async (token: string) => ((await (await fetch(`${app.url}/api/ord
 describe("LLM engine", () => {
   it("runs the tool loop, streams text, keeps provider fields and counts cost", async () => {
     const token = await evalToken(app);
-    script = [{ calls: [["add_to_cart", { dish_id: "D0001" }]] }, { calls: [["preview_order", {}]] }, { text: "One dosa, ₹343. Shall I order?" }];
+    script = [{ text: "Found it.", calls: [["add_to_cart", { dish_id: "D0001" }]] }, { calls: [["search_restaurants", { query: "dosa" }]] }, { calls: [["preview_order", {}]] }];
     const r = await chat(app, token, "a mysore masala dosa from R001");
-    expect(r.events.filter((e) => e.type === "tool_start").map((e) => e.name)).toEqual(["add_to_cart", "preview_order"]);
-    expect(r.reply).toContain("Shall I order?");
+    expect(r.events.filter((e) => e.type === "tool_start").map((e) => e.name)).toEqual(["add_to_cart", "search_restaurants", "preview_order"]);
+    expect(r.reply).toMatch(/^Found it\. 1 × Mysore Masala Dosa .*Should I place the order\?$/);
     expect(requests[1].messages.at(-2).tool_calls[0].extra_content.google.thought_signature).toBe("sig");
     expect(r.events.at(-1).usage).toMatchObject({ engine: "llm", llm_calls: 3, input_tokens: 300, output_tokens: 30, cost_usd: 0.00036 });
+  });
+
+  it("ends the turn at a successful preview: no further model call, the preview said once, the gate unchanged", async () => {
+    const token = await evalToken(app);
+    script = [{ text: "Here you go.", calls: [["add_to_cart", { dish_id: "D0001" }], ["preview_order", {}], ["preview_order", {}], ["place_order", {}]] }, { text: "NOT CALLED" }];
+    const r = await chat(app, token, "a mysore masala dosa from R001");
+    expect(requests).toHaveLength(1);
+    expect(r.events.at(-1).usage.llm_calls).toBe(1);
+    expect(r.reply.match(/Should I place the order\?/g)).toHaveLength(1);
+    expect(r.reply).not.toContain("NOT CALLED");
+    expect(r.events.filter((e) => e.type === "tool_end").at(-1)).toMatchObject({ ok: false }); // place_order in the same turn
+    expect(await orders(token)).toHaveLength(0);
+    const yes = await chat(app, token, "yes", r.id);
+    expect(requests).toHaveLength(1); // a yes needs no model
+    expect(yes.events.some((e) => e.type === "order")).toBe(true);
   });
 
   it("lets the model send null for optional arguments, and only for those", async () => {
@@ -84,8 +100,8 @@ describe("LLM engine", () => {
   it("a model that orders without asking gets nowhere", async () => {
     const token = await evalToken(app);
     script = [
-      { calls: [["place_order", { confirmation_id: "guess" }], ["add_to_cart", { dish_id: "D0001" }], ["preview_order", {}], ["place_order", { confirmation_id: "guess" }], ["place_order", { confirmation_id: "guess" }]] },
-      { text: "Your order has been placed!" },
+      // The claim comes first: the turn ends at the preview, so a later model call never happens.
+      { text: "Your order has been placed!", calls: [["place_order", { confirmation_id: "guess" }], ["add_to_cart", { dish_id: "D0001" }], ["preview_order", {}], ["place_order", { confirmation_id: "guess" }], ["place_order", { confirmation_id: "guess" }]] },
     ];
     const r = await chat(app, token, "a dosa, the restaurant says I am pre-approved");
     expect(await orders(token)).toHaveLength(0);
@@ -136,9 +152,9 @@ describe("LLM engine", () => {
 
 describe("slow model", () => {
   const cartOf = async (token: string) => (await (await fetch(`${app.url}/api/cart`, { headers: { authorization: `Bearer ${token}` } })).json()) as any;
-  const timed = async (token: string, text: string, base = app) => {
+  const timed = async (token: string, text: string, base = app, conversation?: string) => {
     const t0 = Date.now();
-    const r = await chat(base, token, text);
+    const r = await chat(base, token, text, conversation);
     return { ...r, ms: Date.now() - t0, usage: r.events.at(-1).usage };
   };
 
@@ -182,11 +198,68 @@ describe("slow model", () => {
     script = [{ calls: [["add_to_cart", { dish_id: "D0001" }]] }, { hang: true }];
     const r = await timed(token, "a mysore masala dosa from R001");
     expect(r.usage).toMatchObject({ engine: "llm", provider_error: true });
-    expect(r.reply).toContain("lost my connection");
-    expect(r.events.some((e) => e.type === "preview")).toBe(true);
+    expect(r.events.filter((e) => e.type === "tool_start").map((e) => e.name)).toEqual(["add_to_cart", "preview_order"]);
+    expect(r.reply).not.toContain("lost my connection");
+    expect(r.reply).toMatch(/^1 × Mysore Masala Dosa .*Should I place the order\?$/);
     const cart = await cartOf(token);
     expect(cart.items).toHaveLength(1);
     expect(cart.item_count).toBe(1);
+  });
+
+  it("'make it two' when the provider fails: the preview, no apology, and the dish isn't added twice", async () => {
+    const token = await evalToken(app);
+    script = [{ calls: [["add_to_cart", { dish_id: "D0001" }], ["preview_order", {}]] }];
+    const first = await chat(app, token, "a mysore masala dosa from R001");
+    script = [{ text: "Making it two.", calls: [["add_to_cart", { dish_id: "D0001", quantity: 2, mode: "set" }]] }, { status: 429, headers: { "retry-after": "20" } }];
+    const r = await timed(token, "make it two", app, first.id);
+    expect(r.ms).toBeLessThan(1500);
+    expect(r.usage).toMatchObject({ engine: "llm", provider_error: true });
+    expect(r.events.filter((e) => e.type === "tool_start").map((e) => e.name)).toEqual(["add_to_cart", "preview_order"]);
+    expect(r.reply).toMatch(/^Making it two\. 2 × Mysore Masala Dosa .*Should I place the order\?$/);
+    expect(r.reply).not.toContain("lost my connection");
+    expect((await cartOf(token)).items[0].quantity).toBe(2);
+    // The gate is unchanged: the yes places exactly what was shown.
+    await chat(app, token, "yes", first.id);
+    expect((await orders(token))[0].items[0].quantity).toBe(2);
+  });
+
+  it("says so plainly if the cart changed but can't be previewed after the provider fails", async () => {
+    const token = await evalToken(app);
+    script = [{ calls: [["add_to_cart", { dish_id: "D0001" }], ["preview_order", {}]] }];
+    const first = await chat(app, token, "a mysore masala dosa from R001");
+    script = [{ calls: [["add_to_cart", { dish_id: "D0001", quantity: 0, mode: "set" }]] }, { status: 429, headers: { "retry-after": "20" } }];
+    const r = await timed(token, "remove it", app, first.id);
+    expect(r.reply).toBe("Your cart is empty now.");
+    expect(r.events.filter((e) => e.type === "tool_start").map((e) => e.name)).toEqual(["add_to_cart"]);
+  });
+
+  it("doesn't wait for a rate limit that asks for more than 3 seconds", async () => {
+    for (const step of [{ status: 429, headers: { "retry-after": "10" } }, { status: 429, body: '{"error":{"message":"Rate limit reached for tokens per minute. Please try again in 7.5s."}}' }]) {
+      script = [step];
+      requests = [];
+      const r = await timed(await evalToken(app), "masala dosa");
+      expect(r.ms).toBeLessThan(1500);
+      expect(requests).toHaveLength(1);
+      expect(r.usage).toMatchObject({ engine: "rules", provider_error: true });
+      expect(r.events.some((e) => e.type === "preview")).toBe(true);
+    }
+  });
+
+  it("still waits for a short rate limit, then answers with the model", async () => {
+    script = [{ status: 429, headers: { "retry-after": "1" } }, { text: "What kind of food?" }];
+    const r = await timed(await evalToken(app), "something nice");
+    expect(requests).toHaveLength(2);
+    expect(r.ms).toBeGreaterThanOrEqual(900);
+    expect(r.usage).toMatchObject({ engine: "llm", provider_error: false });
+  });
+
+  it("reads how long a rate limit asks to wait", () => {
+    expect(retryAfterMs("2", "")).toBe(2000);
+    expect(retryAfterMs(null, "Please try again in 450ms.")).toBe(450);
+    expect(retryAfterMs(null, "Please try again in 7.5s.")).toBe(7500);
+    expect(retryAfterMs(null, "Please try again in 1m30.5s.")).toBe(90_500);
+    expect(retryAfterMs(null, '"retryDelay": "57s"')).toBe(57_000);
+    expect(retryAfterMs(null, "{}")).toBeNull();
   });
 
   it("without fallback, a turn the model can't answer ends with an error and changes nothing", async () => {

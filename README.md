@@ -6,7 +6,7 @@ Order food from any AI assistant, over MCP. The repo holds three pieces that run
 - **MCP server** at `/mcp`: Streamable HTTP, one bearer token per user, eight typed tools
 - **Genie**: a web chat that orders through the same MCP tools, with a tool-call trace and a live cart
 
-Live: _add your URL here after deploying_. How it works and why: [ARCHITECTURE.md](ARCHITECTURE.md).
+Live: [twiggy-genie-0roq.onrender.com](https://twiggy-genie-0roq.onrender.com). MCP endpoint: `https://twiggy-genie-0roq.onrender.com/mcp`. How it works and why: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Run it
 
@@ -37,29 +37,33 @@ curl -X POST http://localhost:8787/api/eval/token -H 'content-type: application/
 # {"token":"tw_eval_..."}
 ```
 
+On the live site, use `https://twiggy-genie-0roq.onrender.com` in place of `http://localhost:8787`.
+
 Every field is optional: the defaults are `nonveg`, no allergens, Bengaluru and no budget. Diets are `veg`, `jain`, `eggetarian` and `nonveg`, and common spellings such as "vegetarian" or "non-veg" are accepted. The cities are Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune; others are refused. A server started with `EVAL_TOKENS_ENABLED=false` answers 404.
 
 A signed-up user gets a token in the web app under **Connect > Create a token**.
 
 ## Connect an MCP client
 
+The live MCP URL is `https://twiggy-genie-0roq.onrender.com/mcp`; a local server has it at `http://localhost:8787/mcp`. The examples use the live one.
+
 **MCP Inspector**
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:8787/mcp --transport http \
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-0roq.onrender.com/mcp --transport http \
   --header "Authorization: Bearer $TOKEN" --method tools/list
 ```
 
 **Cursor**, in `.cursor/mcp.json`
 
 ```json
-{ "mcpServers": { "twiggy": { "url": "http://localhost:8787/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }
+{ "mcpServers": { "twiggy": { "url": "https://twiggy-genie-0roq.onrender.com/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }
 ```
 
 **Claude Desktop**, in `claude_desktop_config.json`
 
 ```json
-{ "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "http://localhost:8787/mcp", "--header", "Authorization:${AUTH}"], "env": { "AUTH": "Bearer YOUR_TOKEN" } } } }
+{ "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "https://twiggy-genie-0roq.onrender.com/mcp", "--header", "Authorization:${AUTH}"], "env": { "AUTH": "Bearer YOUR_TOKEN" } } } }
 ```
 
 ## Tools
@@ -94,8 +98,8 @@ Measured 2026-12-27, local server, rules engine (no language model).
 
 | Set | Task success | Constraint violations | Tool calls per task | Latency per turn, p50 / p95 | Cost per task |
 |---|---|---|---|---|---|
-| Sample intents | 40 of 40 | 0 | 2.4 | 69 / 118 ms | $0 |
-| Multi-turn scenarios | 15 of 15 | 0 | 4.8 | 47 / 102 ms | $0 |
+| Sample intents | 40 of 40 | 0 | 2.4 | 17 / 45 ms | $0 |
+| Multi-turn scenarios | 15 of 15 | 0 | 4.8 | 17 / 29 ms | $0 |
 
 In 5 of the 40 intents the city has no open restaurant with a dish that fits, checked against the raw dataset. There the task counts as passed when Genie says so and doesn't add something else.
 <!-- /eval:rules -->
@@ -121,7 +125,7 @@ npm test
 TEST_DATABASE_URL=postgres://... npm test -- --no-file-parallelism   # the same tests on real Postgres
 ```
 
-96 tests cover the guardrails, all eight injected descriptions, user isolation, five simultaneous `place_order` calls with one id, stale and expired confirmations, `null` tool arguments, the order lifecycle, a scripted "bad" LLM that tries to order without asking, and a model that hangs, stalls or keeps failing.
+102 tests cover the guardrails, all eight injected descriptions, user isolation, five simultaneous `place_order` calls with one id, stale and expired confirmations, `null` tool arguments, the order lifecycle, a scripted "bad" LLM that tries to order without asking, and a model that hangs, stalls, keeps failing or is rate limited.
 
 ## Deploy
 
@@ -166,6 +170,8 @@ Main bugs fixed:
 - **A slow model could hold a turn for minutes.** Each model call now times out after 15 seconds, and a turn gets 40 seconds in all. Genie still never falls back to the rules engine after the cart changed.
 - **The LLM eval counted fallback turns as model passes.** In one run, 65 of 95 turns were really answered by the rules engine. `--no-fallback` now reports those as provider errors, never as passes, and doesn't write the README when more than 10% of turns fail that way. The README's earlier LLM numbers were removed.
 - **`null` for an optional tool argument was refused.** Groq rejected the model's own tool calls with `"max_total": null`, and `/mcp` refused it too. It now counts as left out; required ids still refuse `null`, and no guardrail changes.
+
+- **"Make it two" took 22 seconds on the live site and ended with "I lost my connection partway".** After each preview the model was called once more only to describe it, and that call hit Groq's tokens-per-minute limit. Genie now describes the preview itself and ends the turn there. If the model fails after the cart changed, the turn still ends with the preview, and the dish is never added twice. A rate limit that asks to wait more than 3 seconds goes straight to the fallback.
 
 Other changes asked for: Groq with `openai/gpt-oss-120b` as the default model, and this documentation.
 

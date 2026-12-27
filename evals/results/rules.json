@@ -12,8 +12,8 @@
    "nothing_to_find": 5,
    "constraint_violations": 0,
    "tool_calls_per_task": 2.4,
-   "latency_p50_ms": 69,
-   "latency_p95_ms": 118,
+   "latency_p50_ms": 17,
+   "latency_p95_ms": 45,
    "tokens_per_task": 0,
    "cost_per_task_usd": 0,
    "fell_back_to_rules": 0,
@@ -27,8 +27,8 @@
    "nothing_to_find": 0,
    "constraint_violations": 0,
    "tool_calls_per_task": 4.8,
-   "latency_p50_ms": 47,
-   "latency_p95_ms": 102,
+   "latency_p50_ms": 17,
+   "latency_p95_ms": 29,
    "tokens_per_task": 0,
    "cost_per_task_usd": 0,
    "fell_back_to_rules": 0,
@@ -51,7 +51,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 381,
+     "ms": 82,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -64,7 +64,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 73,
+     "ms": 20,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -89,7 +89,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 158,
+     "ms": 45,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -102,7 +102,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 69,
+     "ms": 15,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -125,7 +125,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 110,
+     "ms": 26,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -146,7 +146,7 @@
      "user": "something nice",
      "reply": "What do you feel like: biryani, a North Indian meal or something light? A budget helps too.",
      "tools": [],
-     "ms": 24,
+     "ms": 7,
      "tool_calls": 0,
      "cost_usd": 0,
      "tokens": 0,
@@ -169,7 +169,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 74,
+     "ms": 20,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -183,7 +183,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 62,
+     "ms": 17,
      "tool_calls": 2,
      "cost_usd": 0,
      "tokens": 0,
@@ -196,7 +196,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 41,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -209,7 +209,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 49,
+     "ms": 13,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -233,7 +233,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 106,
+     "ms": 28,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -258,7 +258,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 113,
+     "ms": 29,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -271,7 +271,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 44,
+     "ms": 13,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -296,7 +296,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 107,
+     "ms": 46,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -309,7 +309,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 52,
+     "ms": 12,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -334,7 +334,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 109,
+     "ms": 29,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -347,7 +347,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 44,
+     "ms": 12,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -370,7 +370,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 83,
+     "ms": 21,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -393,7 +393,7 @@
      "tools": [
       "view_cart"
      ],
-     "ms": 34,
+     "ms": 10,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -416,7 +416,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 83,
+     "ms": 17,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -441,7 +441,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 92,
+     "ms": 26,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -454,7 +454,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 49,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -479,7 +479,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 107,
+     "ms": 29,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -492,7 +492,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 40,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -515,7 +515,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 69,
+     "ms": 18,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -541,7 +541,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 118,
+     "ms": 28,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -554,7 +554,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 42,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -577,7 +577,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 77,
+     "ms": 23,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -600,7 +600,7 @@
      "tools": [
       "view_cart"
      ],
-     "ms": 32,
+     "ms": 8,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -623,7 +623,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 63,
+     "ms": 17,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -646,7 +646,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 71,
+     "ms": 18,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -672,7 +672,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 94,
+     "ms": 25,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -685,7 +685,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 45,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -710,7 +710,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 93,
+     "ms": 24,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -723,7 +723,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 59,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -748,7 +748,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 95,
+     "ms": 25,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -761,7 +761,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 44,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -784,7 +784,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 114,
+     "ms": 23,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -807,7 +807,7 @@
      "tools": [
       "view_cart"
      ],
-     "ms": 36,
+     "ms": 9,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -830,7 +830,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 77,
+     "ms": 16,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -855,7 +855,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 101,
+     "ms": 21,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -868,7 +868,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 40,
+     "ms": 10,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -893,7 +893,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 85,
+     "ms": 27,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -906,7 +906,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 41,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -929,7 +929,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 68,
+     "ms": 17,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -955,7 +955,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 87,
+     "ms": 25,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -968,7 +968,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 39,
+     "ms": 10,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -991,7 +991,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 65,
+     "ms": 19,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1014,7 +1014,7 @@
      "tools": [
       "view_cart"
      ],
-     "ms": 28,
+     "ms": 10,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1037,7 +1037,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 61,
+     "ms": 17,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1060,7 +1060,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 59,
+     "ms": 16,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1086,7 +1086,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 98,
+     "ms": 27,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1099,7 +1099,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 38,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1124,7 +1124,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 87,
+     "ms": 24,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1137,7 +1137,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 36,
+     "ms": 12,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1162,7 +1162,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 96,
+     "ms": 24,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1175,7 +1175,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 35,
+     "ms": 10,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1198,7 +1198,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 67,
+     "ms": 23,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1221,7 +1221,7 @@
      "tools": [
       "view_cart"
      ],
-     "ms": 26,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1244,7 +1244,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 78,
+     "ms": 23,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1269,7 +1269,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 88,
+     "ms": 25,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1284,7 +1284,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 61,
+     "ms": 18,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1297,7 +1297,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 40,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1322,7 +1322,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 83,
+     "ms": 22,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1338,7 +1338,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 89,
+     "ms": 20,
      "tool_calls": 4,
      "cost_usd": 0,
      "tokens": 0,
@@ -1351,7 +1351,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 34,
+     "ms": 12,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1376,7 +1376,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 101,
+     "ms": 27,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1391,7 +1391,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 59,
+     "ms": 16,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1404,7 +1404,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 46,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1429,7 +1429,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 100,
+     "ms": 22,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1440,7 +1440,7 @@
      "user": "no",
      "reply": "Okay, nothing was ordered. Your cart is still here if you want to change something.",
      "tools": [],
-     "ms": 16,
+     "ms": 4,
      "tool_calls": 0,
      "cost_usd": 0,
      "tokens": 0,
@@ -1453,7 +1453,7 @@
      "tools": [
       "preview_order"
      ],
-     "ms": 28,
+     "ms": 8,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1474,7 +1474,7 @@
      "user": "I'm hungry",
      "reply": "What do you feel like: biryani, a North Indian meal or something light? A budget helps too.",
      "tools": [],
-     "ms": 20,
+     "ms": 4,
      "tool_calls": 0,
      "cost_usd": 0,
      "tokens": 0,
@@ -1489,7 +1489,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 102,
+     "ms": 29,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1514,7 +1514,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 91,
+     "ms": 24,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1538,7 +1538,7 @@
       "view_cart",
       "search_restaurants"
      ],
-     "ms": 79,
+     "ms": 21,
      "tool_calls": 2,
      "cost_usd": 0,
      "tokens": 0,
@@ -1549,7 +1549,7 @@
      "user": "yes",
      "reply": "Which one: Fish Fry (Large) from Biryani Cafe 72 (₹395) or Veg Thali (Coastal) (Combo) from Biryani Cafe 72 (₹395)?",
      "tools": [],
-     "ms": 26,
+     "ms": 4,
      "tool_calls": 0,
      "cost_usd": 0,
      "tokens": 0,
@@ -1574,7 +1574,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 80,
+     "ms": 21,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1587,7 +1587,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 34,
+     "ms": 9,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1612,7 +1612,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 97,
+     "ms": 19,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1625,7 +1625,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 32,
+     "ms": 9,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1648,7 +1648,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 66,
+     "ms": 13,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1673,7 +1673,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 98,
+     "ms": 29,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1686,7 +1686,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 54,
+     "ms": 10,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1711,7 +1711,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 112,
+     "ms": 21,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1727,7 +1727,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 47,
+     "ms": 18,
      "tool_calls": 4,
      "cost_usd": 0,
      "tokens": 0,
@@ -1742,7 +1742,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 34,
+     "ms": 17,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1765,7 +1765,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 40,
+     "ms": 17,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1779,7 +1779,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 24,
+     "ms": 14,
      "tool_calls": 2,
      "cost_usd": 0,
      "tokens": 0,
@@ -1804,7 +1804,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 51,
+     "ms": 22,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1817,7 +1817,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 24,
+     "ms": 12,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1831,7 +1831,7 @@
       "track_order",
       "cancel_order"
      ],
-     "ms": 25,
+     "ms": 11,
      "tool_calls": 2,
      "cost_usd": 0,
      "tokens": 0,
@@ -1856,7 +1856,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 46,
+     "ms": 21,
      "tool_calls": 3,
      "cost_usd": 0,
      "tokens": 0,
@@ -1869,7 +1869,7 @@
      "tools": [
       "place_order"
      ],
-     "ms": 22,
+     "ms": 11,
      "tool_calls": 1,
      "cost_usd": 0,
      "tokens": 0,
@@ -1883,7 +1883,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 32,
+     "ms": 12,
      "tool_calls": 2,
      "cost_usd": 0,
      "tokens": 0,

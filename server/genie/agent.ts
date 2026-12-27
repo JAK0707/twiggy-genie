@@ -11,6 +11,8 @@ import { confirmOrder, describePreview, runRules } from "./rules.js";
 import { newState, type ConversationState, type GenieEvent, type ToolResult, type Turn, type Usage } from "./state.js";
 
 const MAX_STEPS = 8;
+/** What this turn did. `preview` is the latest successful preview, until a later cart change. */
+type Did = { cartChanged: boolean; previewed: boolean; ordered: boolean; preview: any };
 const blocked = (code: string, message: string): ToolResult => ({ ok: false, error: { code, message } });
 
 export class Genie {
@@ -53,7 +55,7 @@ export class Genie {
 
       const usage: Usage = { engine: this.useLlm() ? "llm" : "rules", llm_calls: 0, input_tokens: 0, output_tokens: 0, tool_calls: 0, ms: 0, cost_usd: 0, provider_error: false };
       let reply = "";
-      const did = { cartChanged: false, previewed: false, ordered: false };
+      const did: Did = { cartChanged: false, previewed: false, ordered: false, preview: null };
       const optionsBefore = state.options;
       let offered = false;
       const turn: Turn = {
@@ -80,7 +82,9 @@ export class Genie {
           console.error("llm engine failed:", (e as Error).message);
           usage.provider_error = true;
           // Continue with patterns, but only if nothing was changed or said yet; otherwise a dish could be added twice.
-          if (did.cartChanged || did.ordered || reply) turn.say(" I lost my connection partway. Please check your cart before you go on.");
+          if (did.cartChanged) {
+            // No apology and no retry: the cart is right, only the model is gone. The turn ends with the preview below.
+          } else if (did.ordered || reply) turn.say(" I lost my connection partway. Please check your cart before you go on.");
           else if (!this.fallback) turn.say("The language model didn't answer, so I haven't done anything. Please try again.");
           else {
             usage.engine = "rules";
@@ -91,9 +95,19 @@ export class Genie {
       } else await runRules(turn);
 
       // In code, not in the prompt: a turn that changed the cart always ends with a preview and a question.
-      if (did.cartChanged && !did.previewed && !did.ordered) {
-        const p = await turn.call("preview_order");
-        if (p.ok) turn.say(`${reply ? " " : ""}${describePreview(p.data)}`);
+      // With the model, the text of the preview is written here too: the loop stops at a successful preview_order,
+      // which saves a model call per order, and a provider that fails after a cart change gets the same ending.
+      const showPreview = (p: any) => {
+        const text = describePreview(p);
+        if (!reply.includes(text)) turn.say(`${reply && !/\s$/.test(reply) ? " " : ""}${text}`);
+      };
+      if (!did.ordered) {
+        if (did.preview && usage.engine === "llm") showPreview(did.preview); // reuse; never add again
+        else if (did.cartChanged && !did.previewed) {
+          const p = await turn.call("preview_order");
+          if (p.ok) showPreview(p.data);
+          else if (usage.provider_error) turn.say(`${reply ? " " : ""}I've updated your cart, but I can't show the order yet: ${p.error.message}`);
+        } else if (did.cartChanged && usage.provider_error && usage.engine === "llm") turn.say(`${reply ? " " : ""}Your cart is empty now.`);
       }
       if (!did.ordered && /\b(order (has been|is|was)( now)? (placed|confirmed)|placed your order|order placed)\b/i.test(reply)) turn.say(" To be clear, nothing has been ordered in this step.");
       if (!reply) turn.say("I didn't get that. What would you like to eat?");
@@ -122,7 +136,7 @@ export class Genie {
    * it neither writes the user's message nor chooses the confirmation id.
    */
   private async gatedCall(client: Client, userText: string, state: ConversationState, name: string, args: Record<string, unknown>,
-    did: { cartChanged: boolean; previewed: boolean; ordered: boolean }, usage: Usage, emit: (e: GenieEvent) => void): Promise<ToolResult> {
+    did: Did, usage: Usage, emit: (e: GenieEvent) => void): Promise<ToolResult> {
     const id = randomUUID();
     const started = Date.now();
     usage.tool_calls++;
@@ -146,11 +160,13 @@ export class Genie {
     } else if (name === "preview_order" && result.ok) {
       state.pending = { confirmation_id: result.data.confirmation_id, total: result.data.total, stage: 1, turn: state.turn };
       did.previewed = true;
+      did.preview = result.data;
       emit({ type: "preview", preview: result.data });
     } else if (name === "add_to_cart" && result.ok) {
       state.pending = null;
       did.cartChanged = true;
       did.previewed = result.data.items.length === 0;
+      did.preview = null;
     }
     emit({ type: "tool_end", id, ok: result.ok, summary: summarize(name, result), ms: Date.now() - started });
     return result;
@@ -195,6 +211,7 @@ export class Genie {
       if (r.text && !/\s$/.test(r.text)) t.say(" ");
       messages.push({ role: "assistant", content: r.text || null, tool_calls: r.toolCalls });
       // One at a time: parallel cart writes would make the trace and the preview hard to follow.
+      let previewed = false;
       for (const c of r.toolCalls) {
         let args: Record<string, unknown> = {};
         let out: ToolResult;
@@ -205,8 +222,11 @@ export class Genie {
           out = blocked("INVALID_ARGUMENTS", "The arguments were not valid JSON.");
         }
         if (out.ok && c.function.name === "search_restaurants") t.state.options = offeredBySearch(out.data);
+        if (out.ok && c.function.name === "preview_order") previewed = true;
         messages.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify(out.ok ? compact(c.function.name, out.data) : { error: out.error }) });
       }
+      // A successful preview ends the turn: run() describes it and asks for a yes. No model call is needed for that.
+      if (previewed) return;
     }
     t.say("That took more steps than I expected. Could you put it another way?");
   }

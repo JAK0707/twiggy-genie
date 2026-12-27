@@ -16,6 +16,29 @@ const wait = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener("abort", () => (clearTimeout(timer), reject(signal.reason)), { once: true });
   });
 
+/** The longest pause a 429 may ask for before Genie stops waiting and answers another way. */
+export const MAX_RATE_LIMIT_WAIT_MS = 3000;
+
+/**
+ * How long a 429 asks to wait, in ms, or null if it doesn't say. Reads the Retry-After header (seconds or a date),
+ * then the body: Groq writes "Please try again in 7.5s" or "in 450ms", Gemini a retryDelay of "57s".
+ */
+export function retryAfterMs(header: string | null, body: string): number | null {
+  if (header?.trim()) {
+    const secs = Number(header);
+    if (Number.isFinite(secs)) return Math.max(0, secs * 1000);
+    const at = Date.parse(header);
+    if (!Number.isNaN(at)) return Math.max(0, at - Date.now());
+  }
+  const groq = /try again in\s+(?:(\d+)h)?(?:(\d+)m(?!s))?(?:(\d+(?:\.\d+)?)s|(\d+(?:\.\d+)?)ms)?/i.exec(body);
+  if (groq && groq.slice(1).some(Boolean)) {
+    const [h, m, s, ms] = groq.slice(1).map((x) => Number(x ?? 0));
+    return ((h! * 60 + m!) * 60 + s!) * 1000 + ms!;
+  }
+  const gemini = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body);
+  return gemini ? Number(gemini[1]) * 1000 : null;
+}
+
 /** A signal that fires after `ms`, with a reason that says which limit it was. */
 export function deadline(ms: number, what: string): { signal: AbortSignal; clear: () => void } {
   const ctl = new AbortController();
@@ -71,8 +94,12 @@ export async function chat(messages: Message[], tools: unknown[], onText: (delta
     if (res.ok) break;
     call.clear();
     const body = (await res.text()).slice(0, 300);
+    // A rate limit that wants a long pause (Groq's tokens per minute, a daily quota) won't clear within the turn:
+    // give up now, so Genie can answer another way, instead of making the user wait for nothing.
+    const asked = res.status === 429 ? retryAfterMs(res.headers.get("retry-after"), body) : null;
+    if (asked !== null && asked > MAX_RATE_LIMIT_WAIT_MS) throw new Error(`LLM provider is rate limited for ${Math.ceil(asked / 1000)} s: ${body}`);
     if ((res.status === 429 || res.status >= 500) && attempt < 2) {
-      await wait(Math.min(Number(res.headers.get("retry-after")) * 1000 || 1000 * 2 ** attempt, 8000), turn);
+      await wait(Math.min(asked ?? (Number(res.headers.get("retry-after")) * 1000 || 1000 * 2 ** attempt), 8000), turn);
       continue;
     }
     throw new Error(`LLM provider answered ${res.status}: ${body}`);
